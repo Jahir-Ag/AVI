@@ -30,6 +30,7 @@ Approved design and technical decisions. Newest last. Any change to an entry mus
 | D24 | 2026-11-21 | License | Code **MIT**; assets all rights reserved; AI use disclosed in README. |
 | D25 | 2026-11-25 | Minions | Minions are small red-code flying insects ("glitch bugs") that **wander at random** inside the arena and deal **small contact damage**. Spawned by boss patterns and optional ambient waves, capped by `max_alive`, always telegraphed, despawned on phase change. They don't chase AVI. HONEYPOT lures them. Details in ARCHITECTURE.md. |
 | D26 | 2026-11-26 | Crouch | `look_down` (S) **on the ground crouches**: lower hurtbox, AVI stops moving, attacks are still allowed. **Airborne** it does not crouch; it only affects aiming (scheme pending, see open questions). |
+| D27 | 2026-11-26 | Aiming | **Hybrid aiming by range.** Short attacks are not aimed: they hit forward, up (W) or down while airborne (S). Medium and long attacks use **free aim**: mouse on keyboard+mouse, right stick on gamepad, and **8-way digital aim + aim lock** on keyboard-only. The aim source follows the last device used. With free aim AVI faces the aim direction and backpedals when moving away from it. Supersedes the aiming part of D05. |
 
 ## Ability roster (D12)
 
@@ -55,7 +56,6 @@ Approved design and technical decisions. Newest last. Any change to an entry mus
 
 ## Open questions
 
-- Aiming scheme: 8-way with lock, free aim (mouse / right stick), or hybrid per attack range.
 
 - Platforms per arena (drop-through with S + jump)?
 - Reward for beating the 3-phase rematch, beyond counting toward BUG?

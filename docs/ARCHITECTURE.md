@@ -26,17 +26,23 @@ Technical design for AVI. Decisions referenced as `Dxx` live in [DECISIONS.md](D
 
 Default bindings live in `autoload/input_defaults.gd` (`InputDefaults`) and are applied by `Settings` at startup, so remapping (stage 13) only overrides this single table.
 
-| Action | Keyboard | Gamepad |
-|---|---|---|
-| `move_left` / `move_right` | A / D | Left stick, D-pad |
-| `look_up` / `look_down` | W / S | Left stick, D-pad |
-| `jump` | Space | A |
-| `dodge` | Shift | B |
-| `dash` | N | RT |
-| `attack_short` | K | X |
-| `attack_medium` | L | Y |
-| `attack_long` | I | RB |
-| `pause` | Esc | Start |
+Three schemes share one input map (D27):
+
+| Action | Keyboard only | Keyboard + mouse | Gamepad |
+|---|---|---|---|
+| `move_left` / `move_right` | A / D | A / D | Left stick, D-pad |
+| `look_up` / `look_down` | W / S | W / S | Left stick, D-pad |
+| aim (medium/long) | 8-way with WASD | Mouse cursor | Right stick (`aim_*`) |
+| `aim_lock` | J | — | LT |
+| `jump` | Space | Space | A |
+| `dodge` | Shift | Shift | LB |
+| `dash` | N | F | B |
+| `attack_short` | K | Left click | X |
+| `attack_medium` | L | Right click | RT |
+| `attack_long` | I | E | RB |
+| `pause` | Esc | Esc | Start |
+
+`PlayerAim` picks the source from the last device used: mouse motion or clicks → mouse; right stick → stick; keyboard `aim_lock`, `attack_short` or `attack_medium` → digital (keyboard+mouse players use mouse buttons for those, so the switch is unambiguous). With the stick released, aim holds its last direction for `stick_aim_grace` and then falls back to digital. The cursor is hidden unless the mouse is the source.
 
 Debug keys (F1–F4) are hard-coded in `DebugTools` and only exist in debug builds.
 
@@ -58,9 +64,9 @@ Debug keys (F1–F4) are hard-coded in `DebugTools` and only exist in debug buil
 
 ```
 AVI (CharacterBody2D) — PlayerController
-├── StateMachine: Idle, Run, Crouch, Jump, Fall, Dash, Dodge, Attack, Hurt, Dead, Victory
-├── InputBuffer      — buffered actions + coyote time (D06)
-├── Aim              — 8-way aim from W/S + facing (D05)
+├── StateMachine: Idle, Run, Crouch, Air, Dash, Dodge (stage 1) · Attack, Hurt, Dead, Victory (later)
+├── InputBuffer      — buffered actions (D06); coyote time lives in PlayerController
+├── Aim (PlayerAim)  — hybrid aim (D27): ranged direction + melee direction (forward / up / down in air)
 ├── HealthComponent
 ├── Hurtbox
 ├── Loadout          — up to 3 AttackData (typed slots) + up to 3 PassiveData
@@ -69,7 +75,9 @@ AVI (CharacterBody2D) — PlayerController
 └── AVIVisual (scene) — presentation only: cutout rig, attachment anchors, binary shader, mask ✔/✖
 ```
 
-**Input priority (draft):** Dodge > Dash > Jump > Attack. Dodge/dash may cancel attack recovery; attacks cannot cancel dodge/dash; dash cannot chain into dodge or vice versa without a short lockout. Attacks are allowed while running, crouching and airborne.
+`PlayerController` updates its components in a fixed order every physics frame: input buffer → cooldowns → grounded/coyote → aim → current state → facing → `move_and_slide`. Every value read from `PlayerTuning` is read live, so editing the resource in the remote inspector changes the feel while the game runs.
+
+**Input priority:** Dodge > Dash > Jump > Attack. Dodge/dash may cancel attack recovery; attacks cannot cancel dodge/dash; dash cannot chain into dodge or vice versa without a short lockout. Attacks are allowed while running, crouching and airborne.
 
 ## Bosses (`actors/bosses/`)
 
@@ -175,6 +183,16 @@ res://
 - Arenas delivered as **separate depth layers** with transparency.
 - Naming: `snake_case`, `<owner>_<part|anim>_<variant>.png` (e.g. `avi_arm_l.png`, `trojan_p2_head.png`).
 - A per-character spec and prompt sheet is written before requesting assets.
+
+## Tests
+
+Headless checks live in `tests/` and run without opening the editor:
+
+```
+godot --headless --path . --script res://tests/player_movement_test.gd
+```
+
+They print `PASS`/`FAIL` per check and exit with code 1 on failure.
 
 ## MVP stages
 

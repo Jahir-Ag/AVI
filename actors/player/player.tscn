@@ -1,0 +1,63 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://actors/player/player.gd" id="1_player"]
+[ext_resource type="Resource" path="res://data/tuning/player_tuning_default.tres" id="2_tuning"]
+[ext_resource type="Script" path="res://actors/player/player_aim.gd" id="3_aim"]
+[ext_resource type="Script" path="res://actors/player/input_buffer.gd" id="4_buffer"]
+[ext_resource type="Script" path="res://actors/player/cooldown_tracker.gd" id="5_cooldowns"]
+[ext_resource type="Script" path="res://actors/player/player_state_machine.gd" id="6_state_machine"]
+[ext_resource type="Script" path="res://actors/player/states/idle_state.gd" id="7_idle"]
+[ext_resource type="Script" path="res://actors/player/states/run_state.gd" id="8_run"]
+[ext_resource type="Script" path="res://actors/player/states/crouch_state.gd" id="9_crouch"]
+[ext_resource type="Script" path="res://actors/player/states/air_state.gd" id="10_air"]
+[ext_resource type="Script" path="res://actors/player/states/dodge_state.gd" id="11_dodge"]
+[ext_resource type="Script" path="res://actors/player/states/dash_state.gd" id="12_dash"]
+[ext_resource type="Script" path="res://actors/player/player_greybox.gd" id="13_greybox"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(96, 190)
+
+[node name="Player" type="CharacterBody2D"]
+collision_layer = 2
+floor_snap_length = 8.0
+script = ExtResource("1_player")
+tuning = ExtResource("2_tuning")
+
+[node name="BodyShape" type="CollisionShape2D" parent="."]
+position = Vector2(0, -95)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="Aim" type="Marker2D" parent="."]
+position = Vector2(0, -110)
+script = ExtResource("3_aim")
+
+[node name="InputBuffer" type="Node" parent="."]
+script = ExtResource("4_buffer")
+
+[node name="CooldownTracker" type="Node" parent="."]
+script = ExtResource("5_cooldowns")
+
+[node name="StateMachine" type="Node" parent="." node_paths=PackedStringArray("initial_state")]
+script = ExtResource("6_state_machine")
+initial_state = NodePath("Idle")
+
+[node name="Idle" type="Node" parent="StateMachine"]
+script = ExtResource("7_idle")
+
+[node name="Run" type="Node" parent="StateMachine"]
+script = ExtResource("8_run")
+
+[node name="Crouch" type="Node" parent="StateMachine"]
+script = ExtResource("9_crouch")
+
+[node name="Air" type="Node" parent="StateMachine"]
+script = ExtResource("10_air")
+
+[node name="Dodge" type="Node" parent="StateMachine"]
+script = ExtResource("11_dodge")
+
+[node name="Dash" type="Node" parent="StateMachine"]
+script = ExtResource("12_dash")
+
+[node name="Visual" type="Node2D" parent="."]
+script = ExtResource("13_greybox")
