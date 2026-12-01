@@ -1,0 +1,64 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://actors/player/player.tscn" id="1_player"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
+size = Vector2(2320, 180)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
+size = Vector2(200, 2400)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ceiling"]
+size = Vector2(2320, 200)
+
+[node name="MovementTest" type="Node2D"]
+
+[node name="Background" type="ColorRect" parent="."]
+offset_right = 1920.0
+offset_bottom = 1080.0
+color = Color(0.078, 0.063, 0.161, 1)
+
+[node name="Floor" type="StaticBody2D" parent="."]
+position = Vector2(960, 990)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor"]
+shape = SubResource("RectangleShape2D_floor")
+
+[node name="Visual" type="ColorRect" parent="Floor"]
+offset_left = -1160.0
+offset_top = -90.0
+offset_right = 1160.0
+offset_bottom = 90.0
+color = Color(0.137, 0.102, 0.247, 1)
+
+[node name="LeftWall" type="StaticBody2D" parent="."]
+position = Vector2(-100, 540)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LeftWall"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="RightWall" type="StaticBody2D" parent="."]
+position = Vector2(2020, 540)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RightWall"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="Ceiling" type="StaticBody2D" parent="."]
+position = Vector2(960, -100)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ceiling"]
+shape = SubResource("RectangleShape2D_ceiling")
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector2(400, 900)
+
+[node name="Controls" type="Label" parent="."]
+offset_left = 16.0
+offset_top = 1000.0
+offset_right = 1904.0
+offset_bottom = 1064.0
+auto_translate_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "A/D move · W up · S crouch · Space jump · Shift dodge · N/F dash · J aim lock (keyboard-only) · Mouse aims · Gamepad: right stick aims, LT lock, LB dodge, B dash"
+horizontal_alignment = 1
+autowrap_mode = 3
