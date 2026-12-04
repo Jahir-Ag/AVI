@@ -52,8 +52,10 @@ Debug keys (F1–F4) are hard-coded in `DebugTools` and only exist in debug buil
 | Resource | Key fields |
 |---|---|
 | `PlayerTuning` | move speed, jump height, gravity, dash/dodge distance, duration, i-frames, cooldowns, max HP, hurt stun, hurt i-frames, knockback, shake |
-| `MeleeComboData` | per-step damage and knockback, startup/active/recovery times, combo window, hitbox size and reach, hitstop, pogo velocity (SCAN = `data/attacks/scan.tres`) |
-| `AttackData` | `id`, `slot` (SHORT/MEDIUM/LONG), damage, cooldown, hitbox/projectile scene, animation, voice clip, name/desc keys |
+| `MeleeComboData` | per-step damage and knockback, startup/active/recovery times, combo window, hitbox size and reach, hitstop, pogo velocity |
+| `AttackData` | `id`, `slot` (SHORT/MEDIUM/LONG), display name (same in ES/EN, D12), description key, icon, cooldown, `behavior_scene`, `config` (behavior-specific resource), voice clip + voice cooldown |
+| `AttackLibrary` | every `AttackData` in the game (`data/attacks/attack_library.tres`); loadouts reference attacks by id |
+| `ProjectileAttackData` | startup/recovery, damage, knockback, speed, max range, radius, hitstop, color, optional floor barrier (duration, tick damage, size, drop distance) |
 | `PassiveData` | `id`, `Array[StatModifier]`, optional effect script, attachment scene, name/desc keys |
 | `StatModifier` | stat, operation (add/multiply), value |
 | `BossData` | id, name key, arena scene, boss scene, `first_fight_phases`, `rematch_phases`, rewards, defeat message keys |
@@ -69,8 +71,8 @@ AVI (CharacterBody2D) — PlayerController
 ├── StateMachine: Idle, Run, Crouch, Air, Dash, Dodge, Hurt, Dead · Victory (later)
 ├── InputBuffer      — buffered actions (D06); coyote time lives in PlayerController
 ├── Aim (PlayerAim)  — hybrid aim (D27): ranged direction + melee direction (forward / up / down in air)
-├── AttackController — attack layer parallel to locomotion (D29): Startup → Active → Recovery, combo, pogo
-│   └── MeleeHitbox
+├── AttackController — attack layer parallel to locomotion (D29, D31): slots, cooldowns, cancels, shouts
+│   └── one AttackBehavior per equipped slot (MeleeComboBehavior, ProjectileAttackBehavior, ...)
 ├── Health (HealthComponent)
 ├── Hurtbox          — 80% × 92% of the body, resized with crouch
 ├── Loadout          — up to 3 AttackData (typed slots) + up to 3 PassiveData
@@ -82,6 +84,25 @@ AVI (CharacterBody2D) — PlayerController
 `PlayerController` updates its components in a fixed order every physics frame: input buffer → cooldowns → i-frames → grounded/coyote → aim → current state → attack layer → facing → `move_and_slide`. Every value read from `PlayerTuning` is read live, so editing the resource in the remote inspector changes the feel while the game runs.
 
 **Input priority:** Dodge > Dash > Jump > Attack. Dodge/dash cancel attack startup and recovery but not active frames; attacks cannot cancel dodge/dash; dash cannot chain into dodge or vice versa without a short lockout. Attacks are allowed while running, crouching and airborne.
+
+## Attacks (`actors/player/attacks/`, D31)
+
+- An attack is **data + behavior**: `AttackData` points to a `behavior_scene` whose root extends `AttackBehavior` (`start`, `update`, `is_active`, `is_cancellable`, `can_retrigger`, `cancel`, signal `committed`). New attacks (PURGE, HONEYPOT, DECRYPT) add a resource and, if needed, a behavior scene; `AttackController` does not change.
+- `AttackController.equip(ids)` builds one behavior per slot from `GameState.equipped_attacks` via the `AttackLibrary`. Unknown ids and duplicated slots are skipped with a warning; empty slots ignore their button.
+- One attack runs at a time. A different attack can start when the current one `is_cancellable()`; the same attack re-triggers only through `can_retrigger()` (combo).
+- The cooldown starts on `committed` (melee: first active frame; projectile: the shot leaves), so cancelling a startup never wastes it.
+- `shout_requested` fires on cast when that attack's voice cooldown has elapsed (D19, D31); audio hooks into it in stage 13.
+
+| Behavior | Used by | Notes |
+|---|---|---|
+| `MeleeComboBehavior` | SCAN | combo steps, aimed per D27, pogo on down-air hit, draws its active hitbox as placeholder slash |
+| `ProjectileAttackBehavior` | FIREWALL, PING | spawns a `Projectile` along `PlayerAim.direction`; when the config has a barrier, the projectile end point is raycast down to the floor and a `FireBarrier` is spawned (from the physics update, never inside a physics callback) |
+
+`FireBarrier` (`combat/`): a ticking `Hitbox` (`rehit_interval`) plus a blocker area that destroys enemy projectiles marked `destructible`.
+
+## HUD (`ui/hud/`)
+
+`PlayerHud` (CanvasLayer) binds to the first node in the `player` group: health bar, three `CooldownSlot`s (title or icon, radial cooldown, input prompt) and dodge/dash indicators, bottom-left (D31). Prompts come from `InputPrompts` and refresh only when the device changes: gamepad if the last input was a pad, mouse if `PlayerAim` uses the mouse, keyboard otherwise. Convention in `InputDefaults`: when an action has two keys, the **first** belongs to keyboard-only play and the **last** to keyboard+mouse play.
 
 ## Bosses (`actors/bosses/`)
 
@@ -143,11 +164,11 @@ Components live in `combat/`:
 | Component | Role |
 |---|---|
 | `CombatLayers` | Team enum (`PLAYER`, `ENEMY`) and the only place that sets layers/masks for hitboxes and hurtboxes |
-| `Hitbox` | Area2D that polls overlapping hurtboxes every physics frame while `active`. `hit_once_per_activation` = one hit per swing; off = sustained contact damage (repeats are blocked by the target's i-frames). Requests hitstop on every landed hit |
+| `Hitbox` | Area2D that polls overlapping hurtboxes every physics frame while `active`. `hit_once_per_activation` = one hit per swing; off = sustained contact damage, either throttled per target by `rehit_interval` or left to the target's i-frames. Requests hitstop on every landed hit |
 | `Hurtbox` | Area2D that receives hits. If `invulnerable`, emits `hit_evaded` (used for perfect dodge, D08); otherwise applies damage to its `HealthComponent` and emits `hit_taken` |
 | `DamageInfo` | amount, knockback force, source position (knockback direction is computed by the receiver), is_critical |
 | `HealthComponent` | integer HP, `health_changed`, `died`, `reset` |
-| `Projectile` | moving `Hitbox` with lifetime; destroyed when it lands a hit, passes through dodging targets |
+| `Projectile` | moving `Hitbox` with lifetime; emits `ended(at)` and frees itself on hit, on world contact (`stops_on_world`) or when its range runs out; passes through dodging targets; `destructible` enemy projectiles can be destroyed by barriers |
 | `ShakeCamera` | Camera2D that listens to `Events.screen_shake_requested` |
 
 **Being hit (D28).** `Player` reacts to `hit_taken`: cancels the attack, applies knockback away from the source, sets i-frames (stun + invulnerable time), requests screen shake and enters `Hurt`. Lethal damage enters `Dead` and emits `Events.player_died`; the scene decides when to call `Player.respawn()`, which grants respawn i-frames immediately.
@@ -185,7 +206,7 @@ res://
 ├── data/          attacks/ passives/ bosses/ tuning/
 ├── actors/        player/ bosses/{base,trojan,phishing,ransomware,bug}/ minions/
 ├── combat/        hitbox, hurtbox, health, projectile, shake camera
-├── ui/            hud/ menus/ screens/
+├── ui/            hud/ menus/ screens/ · input_prompts.gd
 ├── scenes/        intro/ hub/ arenas/
 ├── localization/
 ├── assets/        art/<character>/ audio/ fonts/ shaders/
@@ -211,6 +232,7 @@ Headless checks live in `tests/` and run without opening the editor:
 ```
 godot --headless --path . --script res://tests/player_movement_test.gd
 godot --headless --path . --script res://tests/combat_test.gd
+godot --headless --path . --script res://tests/attack_system_test.gd
 ```
 
 They print `PASS`/`FAIL` per check and exit with code 1 on failure. Test runners must not reference project class names that use autoloads (for example `Player`), because `--script` compiles them before autoloads are registered; they use base types and `root.get_node()` instead.

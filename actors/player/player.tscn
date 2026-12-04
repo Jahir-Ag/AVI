@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://actors/player/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://data/tuning/player_tuning_default.tres" id="2_tuning"]
@@ -18,17 +18,13 @@
 [ext_resource type="Script" path="res://combat/health_component.gd" id="16_health"]
 [ext_resource type="Script" path="res://combat/hurtbox.gd" id="17_hurtbox"]
 [ext_resource type="Script" path="res://actors/player/attack_controller.gd" id="18_attacks"]
-[ext_resource type="Resource" path="res://data/attacks/scan.tres" id="19_scan"]
-[ext_resource type="Script" path="res://combat/hitbox.gd" id="20_hitbox"]
+[ext_resource type="Resource" path="res://data/attacks/attack_library.tres" id="19_library"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(96, 190)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hurtbox"]
 size = Vector2(76, 174)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_melee"]
-size = Vector2(120, 100)
 
 [node name="Player" type="CharacterBody2D"]
 collision_layer = 2
@@ -58,15 +54,7 @@ script = ExtResource("3_aim")
 
 [node name="AttackController" type="Node2D" parent="."]
 script = ExtResource("18_attacks")
-melee = ExtResource("19_scan")
-
-[node name="MeleeHitbox" type="Area2D" parent="AttackController"]
-script = ExtResource("20_hitbox")
-team = 0
-active = false
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="AttackController/MeleeHitbox"]
-shape = SubResource("RectangleShape2D_melee")
+library = ExtResource("19_library")
 
 [node name="InputBuffer" type="Node" parent="."]
 script = ExtResource("4_buffer")

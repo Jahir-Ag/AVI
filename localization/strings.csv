@@ -7,3 +7,11 @@ SANDBOX_GAMEPAD_NONE,No gamepad detected,No se detectó ningún mando
 SANDBOX_ACTIONS,Active actions: %s,Acciones activas: %s
 SANDBOX_ACTIONS_NONE,none,ninguna
 SANDBOX_HINT,Press any game key or gamepad button to test the input map.,Pulsa cualquier tecla del juego o botón del mando para probar los controles.
+HUD_DODGE,DODGE,ESQUIVA
+HUD_DASH,DASH,DASH
+INPUT_MOUSE_LEFT,L-Click,Clic izq.
+INPUT_MOUSE_RIGHT,R-Click,Clic der.
+INPUT_MOUSE_MIDDLE,M-Click,Clic central
+ATTACK_SCAN_DESC,Fast three-hit melee combo. No cooldown. Strike down in the air to bounce.,Combo cuerpo a cuerpo de tres golpes. Sin recarga. Golpea hacia abajo en el aire para rebotar.
+ATTACK_FIREWALL_DESC,Fires a medium-range shot that leaves a fire barrier on the ground. The barrier burns enemies and blocks small projectiles.,Lanza un disparo de alcance medio que deja una barrera de fuego en el suelo. La barrera quema enemigos y bloquea proyectiles pequeños.
+ATTACK_PING_DESC,A fast long-range pulse that crosses the whole screen.,Un pulso rápido de largo alcance que cruza toda la pantalla.

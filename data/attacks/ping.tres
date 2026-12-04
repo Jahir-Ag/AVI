@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://data/attacks/attack_data.gd" id="1_attack"]
+[ext_resource type="Script" path="res://data/attacks/projectile_attack_data.gd" id="2_projectile"]
+[ext_resource type="PackedScene" path="res://actors/player/attacks/projectile_attack_behavior.tscn" id="3_behavior"]
+
+[sub_resource type="Resource" id="Resource_projectile"]
+script = ExtResource("2_projectile")
+startup_time = 0.05
+recovery_time = 0.15
+damage = 14
+knockback = 120.0
+speed = 2400.0
+max_range = 2200.0
+radius = 12.0
+hitstop = 0.03
+color = Color(0.212, 0.839, 1, 1)
+
+[resource]
+script = ExtResource("1_attack")
+id = &"ping"
+slot = 2
+display_name = "PING"
+description_key = "ATTACK_PING_DESC"
+cooldown = 1.0
+behavior_scene = ExtResource("3_behavior")
+config = SubResource("Resource_projectile")

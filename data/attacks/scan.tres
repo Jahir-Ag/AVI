@@ -1,6 +1,18 @@
-[gd_resource type="Resource" script_class="MeleeComboData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="AttackData" load_steps=5 format=3]
 
-[ext_resource type="Script" path="res://data/attacks/melee_combo_data.gd" id="1_melee"]
+[ext_resource type="Script" path="res://data/attacks/attack_data.gd" id="1_attack"]
+[ext_resource type="Script" path="res://data/attacks/melee_combo_data.gd" id="2_melee"]
+[ext_resource type="PackedScene" path="res://actors/player/attacks/melee_combo_behavior.tscn" id="3_behavior"]
+
+[sub_resource type="Resource" id="Resource_combo"]
+script = ExtResource("2_melee")
 
 [resource]
-script = ExtResource("1_melee")
+script = ExtResource("1_attack")
+id = &"scan"
+slot = 0
+display_name = "SCAN"
+description_key = "ATTACK_SCAN_DESC"
+cooldown = 0.0
+behavior_scene = ExtResource("3_behavior")
+config = SubResource("Resource_combo")

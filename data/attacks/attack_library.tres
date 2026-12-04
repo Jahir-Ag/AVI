@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AttackLibrary" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://data/attacks/attack_library.gd" id="1_library"]
+[ext_resource type="Script" path="res://data/attacks/attack_data.gd" id="2_attack"]
+[ext_resource type="Resource" path="res://data/attacks/scan.tres" id="3_scan"]
+[ext_resource type="Resource" path="res://data/attacks/firewall.tres" id="4_firewall"]
+[ext_resource type="Resource" path="res://data/attacks/ping.tres" id="5_ping"]
+
+[resource]
+script = ExtResource("1_library")
+attacks = Array[ExtResource("2_attack")]([ExtResource("3_scan"), ExtResource("4_firewall"), ExtResource("5_ping")])
