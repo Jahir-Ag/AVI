@@ -7,6 +7,8 @@ const CROUCH := &"Crouch"
 const AIR := &"Air"
 const DODGE := &"Dodge"
 const DASH := &"Dash"
+const HURT := &"Hurt"
+const DEAD := &"Dead"
 
 var player: Player
 var state_machine: PlayerStateMachine

@@ -1,8 +1,15 @@
 class_name Player
 extends CharacterBody2D
 
+signal perfect_dodged
+signal respawned
+
 const COOLDOWN_DODGE := &"dodge"
 const COOLDOWN_DASH := &"dash"
+const HURTBOX_SCALE := Vector2(0.8, 0.92)
+const ATTACK_STATES: Array[StringName] = [
+	PlayerState.IDLE, PlayerState.RUN, PlayerState.CROUCH, PlayerState.AIR,
+]
 
 @export var tuning: PlayerTuning
 
@@ -15,21 +22,34 @@ var air_dashes_used: int = 0
 
 var _time_since_grounded: float = 0.0
 var _invulnerable_time: float = 0.0
+var _perfect_dodge_available: bool = false
 var _stand_shape_size: Vector2
 
 @onready var state_machine: PlayerStateMachine = $StateMachine
 @onready var input_buffer: InputBuffer = $InputBuffer
 @onready var cooldowns: CooldownTracker = $CooldownTracker
 @onready var aim: PlayerAim = $Aim
+@onready var attacks: AttackController = $AttackController
+@onready var health: HealthComponent = $Health
+@onready var hurtbox: Hurtbox = $Hurtbox
 @onready var _body_shape: CollisionShape2D = $BodyShape
+@onready var _hurtbox_shape: CollisionShape2D = $Hurtbox/CollisionShape2D
 
 
 func _ready() -> void:
 	if tuning == null:
 		tuning = PlayerTuning.new()
+	add_to_group(&"player")
 	_body_shape.shape = _body_shape.shape.duplicate()
+	_hurtbox_shape.shape = _hurtbox_shape.shape.duplicate()
 	_stand_shape_size = (_body_shape.shape as RectangleShape2D).size
+	_resize_shapes(_stand_shape_size.y)
+	health.reset(tuning.max_health)
+	health.died.connect(_on_died)
+	hurtbox.hit_taken.connect(_on_hit_taken)
+	hurtbox.hit_evaded.connect(_on_hit_evaded.unbind(1))
 	aim.setup(self)
+	attacks.setup(self)
 	state_machine.setup(self)
 
 
@@ -38,9 +58,11 @@ func _physics_process(delta: float) -> void:
 	input_buffer.update(delta)
 	cooldowns.update(delta)
 	_invulnerable_time = maxf(_invulnerable_time - delta, 0.0)
+	hurtbox.invulnerable = is_invulnerable() or DebugTools.invincible
 	_update_grounded(delta)
 	aim.update(delta)
 	state_machine.physics_update(delta)
+	attacks.update(delta)
 	_update_facing()
 	move_and_slide()
 
@@ -53,6 +75,10 @@ func get_body_size() -> Vector2:
 	return (_body_shape.shape as RectangleShape2D).size
 
 
+func get_body_center() -> Vector2:
+	return _body_shape.position
+
+
 func is_aim_locked() -> bool:
 	return is_on_floor() and Input.is_action_pressed(&"aim_lock")
 
@@ -61,8 +87,17 @@ func is_invulnerable() -> bool:
 	return _invulnerable_time > 0.0
 
 
+func is_dead() -> bool:
+	return health.is_dead()
+
+
 func set_invulnerable(duration: float) -> void:
 	_invulnerable_time = maxf(_invulnerable_time, duration)
+	hurtbox.invulnerable = is_invulnerable() or DebugTools.invincible
+
+
+func can_attack() -> bool:
+	return state_machine.get_state_name() in ATTACK_STATES
 
 
 func wants_crouch() -> bool:
@@ -71,10 +106,7 @@ func wants_crouch() -> bool:
 
 func set_crouching(value: bool) -> void:
 	is_crouching = value
-	var shape := _body_shape.shape as RectangleShape2D
-	var height := _stand_shape_size.y * (tuning.crouch_height_ratio if value else 1.0)
-	shape.size = Vector2(_stand_shape_size.x, height)
-	_body_shape.position.y = -height * 0.5
+	_resize_shapes(_stand_shape_size.y * (tuning.crouch_height_ratio if value else 1.0))
 
 
 func move_horizontal(delta: float) -> void:
@@ -115,14 +147,17 @@ func can_dash() -> bool:
 
 
 func try_start_movement_action() -> bool:
-	if input_buffer.is_buffered(&"dodge") and can_dodge():
-		input_buffer.consume(&"dodge")
-		state_machine.transition_to(PlayerState.DODGE)
-		return true
-	if input_buffer.is_buffered(&"dash") and can_dash():
-		input_buffer.consume(&"dash")
-		state_machine.transition_to(PlayerState.DASH)
-		return true
+	if attacks.is_cancellable():
+		if input_buffer.is_buffered(&"dodge") and can_dodge():
+			input_buffer.consume(&"dodge")
+			attacks.cancel()
+			state_machine.transition_to(PlayerState.DODGE)
+			return true
+		if input_buffer.is_buffered(&"dash") and can_dash():
+			input_buffer.consume(&"dash")
+			attacks.cancel()
+			state_machine.transition_to(PlayerState.DASH)
+			return true
 	if input_buffer.is_buffered(&"jump") and (can_ground_jump() or can_air_jump()):
 		input_buffer.consume(&"jump")
 		if not can_ground_jump():
@@ -140,10 +175,42 @@ func get_grounded_state() -> StringName:
 	return PlayerState.IDLE
 
 
+func begin_dodge_window() -> void:
+	_perfect_dodge_available = true
+
+
+func pogo(bounce_velocity: float) -> void:
+	velocity.y = -bounce_velocity
+	air_dodges_used = 0
+	air_dashes_used = 0
+
+
+func respawn(spawn_position: Vector2) -> void:
+	global_position = spawn_position
+	velocity = Vector2.ZERO
+	attacks.cancel()
+	input_buffer.clear()
+	health.reset(tuning.max_health)
+	_invulnerable_time = 0.0
+	set_invulnerable(tuning.respawn_invulnerable_time)
+	state_machine.transition_to(PlayerState.IDLE)
+	respawned.emit()
+	Events.player_respawned.emit()
+
+
 func _jump() -> void:
 	velocity.y = tuning.get_jump_velocity()
 	_time_since_grounded = INF
 	state_machine.transition_to(PlayerState.AIR)
+
+
+func _resize_shapes(height: float) -> void:
+	var body := _body_shape.shape as RectangleShape2D
+	body.size = Vector2(_stand_shape_size.x, height)
+	_body_shape.position.y = -height * 0.5
+	var hurt := _hurtbox_shape.shape as RectangleShape2D
+	hurt.size = body.size * HURTBOX_SCALE
+	_hurtbox_shape.position.y = -hurt.size.y * 0.5
 
 
 func _update_grounded(delta: float) -> void:
@@ -166,3 +233,30 @@ func _update_facing() -> void:
 	var axis := get_move_axis()
 	if axis != 0.0:
 		facing = int(axis)
+
+
+func _on_hit_taken(damage: DamageInfo) -> void:
+	if is_dead():
+		return
+	attacks.cancel()
+	var direction := signf(global_position.x - damage.source_position.x)
+	if direction == 0.0:
+		direction = -facing
+	velocity = Vector2(direction * tuning.hurt_knockback.x, tuning.hurt_knockback.y)
+	set_invulnerable(tuning.hurt_stun_time + tuning.hurt_invulnerable_time)
+	Events.screen_shake_requested.emit(tuning.hurt_shake_strength, tuning.hurt_shake_duration)
+	state_machine.transition_to(PlayerState.HURT)
+
+
+func _on_hit_evaded() -> void:
+	if not _perfect_dodge_available or state_machine.get_state_name() != PlayerState.DODGE:
+		return
+	_perfect_dodge_available = false
+	perfect_dodged.emit()
+	Events.perfect_dodge_performed.emit()
+
+
+func _on_died() -> void:
+	attacks.cancel()
+	state_machine.transition_to(PlayerState.DEAD)
+	Events.player_died.emit()

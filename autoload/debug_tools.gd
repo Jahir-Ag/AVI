@@ -8,7 +8,7 @@ var _overlay_label: Label
 
 func _ready() -> void:
 	if not OS.is_debug_build():
-		queue_free()
+		process_mode = Node.PROCESS_MODE_DISABLED
 		return
 	layer = 90
 	process_mode = Node.PROCESS_MODE_ALWAYS

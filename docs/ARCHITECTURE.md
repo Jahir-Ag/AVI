@@ -18,6 +18,7 @@ Technical design for AVI. Decisions referenced as `Dxx` live in [DECISIONS.md](D
 | `GameState` | Current save data: victories per boss, unlocks, equipped loadout |
 | `SaveManager` | 3 slots, versioned JSON in `user://saves/` (D22) |
 | `SceneRouter` | Scene changes with transitions (fade / glitch) |
+| `HitStop` | Freezes the game for a few milliseconds on impact (`Engine.time_scale`); overlapping requests keep the longest |
 | `AudioManager` | Music/SFX/Voice buses, one-shot helpers |
 | `Settings` | Language, volumes, display, input remapping (persisted separately from saves) |
 | `DebugTools` | F1 hitboxes, F2 invincibility, F3 skip phase, tuning overlay (debug builds only) |
@@ -50,7 +51,8 @@ Debug keys (F1–F4) are hard-coded in `DebugTools` and only exist in debug buil
 
 | Resource | Key fields |
 |---|---|
-| `PlayerTuning` | move speed, jump height, gravity, dash/dodge distance, duration, i-frames, cooldowns, hurt i-frames |
+| `PlayerTuning` | move speed, jump height, gravity, dash/dodge distance, duration, i-frames, cooldowns, max HP, hurt stun, hurt i-frames, knockback, shake |
+| `MeleeComboData` | per-step damage and knockback, startup/active/recovery times, combo window, hitbox size and reach, hitstop, pogo velocity (SCAN = `data/attacks/scan.tres`) |
 | `AttackData` | `id`, `slot` (SHORT/MEDIUM/LONG), damage, cooldown, hitbox/projectile scene, animation, voice clip, name/desc keys |
 | `PassiveData` | `id`, `Array[StatModifier]`, optional effect script, attachment scene, name/desc keys |
 | `StatModifier` | stat, operation (add/multiply), value |
@@ -64,20 +66,22 @@ Debug keys (F1–F4) are hard-coded in `DebugTools` and only exist in debug buil
 
 ```
 AVI (CharacterBody2D) — PlayerController
-├── StateMachine: Idle, Run, Crouch, Air, Dash, Dodge (stage 1) · Attack, Hurt, Dead, Victory (later)
+├── StateMachine: Idle, Run, Crouch, Air, Dash, Dodge, Hurt, Dead · Victory (later)
 ├── InputBuffer      — buffered actions (D06); coyote time lives in PlayerController
 ├── Aim (PlayerAim)  — hybrid aim (D27): ranged direction + melee direction (forward / up / down in air)
-├── HealthComponent
-├── Hurtbox
+├── AttackController — attack layer parallel to locomotion (D29): Startup → Active → Recovery, combo, pogo
+│   └── MeleeHitbox
+├── Health (HealthComponent)
+├── Hurtbox          — 80% × 92% of the body, resized with crouch
 ├── Loadout          — up to 3 AttackData (typed slots) + up to 3 PassiveData
 ├── StatsComponent   — base PlayerTuning + passive modifiers
 ├── CooldownTracker
 └── AVIVisual (scene) — presentation only: cutout rig, attachment anchors, binary shader, mask ✔/✖
 ```
 
-`PlayerController` updates its components in a fixed order every physics frame: input buffer → cooldowns → grounded/coyote → aim → current state → facing → `move_and_slide`. Every value read from `PlayerTuning` is read live, so editing the resource in the remote inspector changes the feel while the game runs.
+`PlayerController` updates its components in a fixed order every physics frame: input buffer → cooldowns → i-frames → grounded/coyote → aim → current state → attack layer → facing → `move_and_slide`. Every value read from `PlayerTuning` is read live, so editing the resource in the remote inspector changes the feel while the game runs.
 
-**Input priority:** Dodge > Dash > Jump > Attack. Dodge/dash may cancel attack recovery; attacks cannot cancel dodge/dash; dash cannot chain into dodge or vice versa without a short lockout. Attacks are allowed while running, crouching and airborne.
+**Input priority:** Dodge > Dash > Jump > Attack. Dodge/dash cancel attack startup and recovery but not active frames; attacks cannot cancel dodge/dash; dash cannot chain into dodge or vice versa without a short lockout. Attacks are allowed while running, crouching and airborne.
 
 ## Bosses (`actors/bosses/`)
 
@@ -134,8 +138,23 @@ DECRYPT "breaks shields and chains" (D12). A `Breakable` component (health + hur
 
 ## Combat
 
-- `Hitbox` / `Hurtbox` (Area2D) exchange a `DamageInfo` (amount, source, knockback, is_critical).
-- Collision layers:
+Components live in `combat/`:
+
+| Component | Role |
+|---|---|
+| `CombatLayers` | Team enum (`PLAYER`, `ENEMY`) and the only place that sets layers/masks for hitboxes and hurtboxes |
+| `Hitbox` | Area2D that polls overlapping hurtboxes every physics frame while `active`. `hit_once_per_activation` = one hit per swing; off = sustained contact damage (repeats are blocked by the target's i-frames). Requests hitstop on every landed hit |
+| `Hurtbox` | Area2D that receives hits. If `invulnerable`, emits `hit_evaded` (used for perfect dodge, D08); otherwise applies damage to its `HealthComponent` and emits `hit_taken` |
+| `DamageInfo` | amount, knockback force, source position (knockback direction is computed by the receiver), is_critical |
+| `HealthComponent` | integer HP, `health_changed`, `died`, `reset` |
+| `Projectile` | moving `Hitbox` with lifetime; destroyed when it lands a hit, passes through dodging targets |
+| `ShakeCamera` | Camera2D that listens to `Events.screen_shake_requested` |
+
+**Being hit (D28).** `Player` reacts to `hit_taken`: cancels the attack, applies knockback away from the source, sets i-frames (stun + invulnerable time), requests screen shake and enters `Hurt`. Lethal damage enters `Dead` and emits `Events.player_died`; the scene decides when to call `Player.respawn()`, which grants respawn i-frames immediately.
+
+**Perfect dodge (D08).** A hit evaded while in `Dodge` emits `Player.perfect_dodged` and `Events.perfect_dodge_performed`, once per dodge.
+
+Collision layers:
 
 | Layer | Use |
 |---|---|
@@ -165,12 +184,13 @@ res://
 ├── autoload/
 ├── data/          attacks/ passives/ bosses/ tuning/
 ├── actors/        player/ bosses/{base,trojan,phishing,ransomware,bug}/ minions/
-├── combat/
+├── combat/        hitbox, hurtbox, health, projectile, shake camera
 ├── ui/            hud/ menus/ screens/
 ├── scenes/        intro/ hub/ arenas/
 ├── localization/
 ├── assets/        art/<character>/ audio/ fonts/ shaders/
-├── debug/
+├── debug/         test_arena/ movement_test/ combat_test/ sandbox/
+├── tests/         headless test runners
 └── docs/          (repo root, outside res:// usage)
 ```
 
@@ -190,9 +210,10 @@ Headless checks live in `tests/` and run without opening the editor:
 
 ```
 godot --headless --path . --script res://tests/player_movement_test.gd
+godot --headless --path . --script res://tests/combat_test.gd
 ```
 
-They print `PASS`/`FAIL` per check and exit with code 1 on failure.
+They print `PASS`/`FAIL` per check and exit with code 1 on failure. Test runners must not reference project class names that use autoloads (for example `Player`), because `--script` compiles them before autoloads are registered; they use base types and `root.get_node()` instead.
 
 ## MVP stages
 

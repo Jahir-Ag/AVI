@@ -34,6 +34,15 @@ extends Resource
 @export_range(0.0, 3.0, 0.05, "suffix:s") var dash_cooldown: float = 0.5
 @export_range(0, 3) var dash_air_limit: int = 1
 
+@export_group("Health")
+@export_range(1, 1000) var max_health: int = 100
+@export_range(0.0, 1.0, 0.01, "suffix:s") var hurt_stun_time: float = 0.25
+@export_range(0.0, 3.0, 0.05, "suffix:s") var hurt_invulnerable_time: float = 1.0
+@export var hurt_knockback: Vector2 = Vector2(380.0, -320.0)
+@export_range(0.0, 3.0, 0.05, "suffix:s") var respawn_invulnerable_time: float = 1.0
+@export_range(0.0, 40.0, 0.5, "suffix:px") var hurt_shake_strength: float = 14.0
+@export_range(0.0, 1.0, 0.01, "suffix:s") var hurt_shake_duration: float = 0.25
+
 @export_group("Input")
 @export_range(0.0, 0.5, 0.01, "suffix:s") var input_buffer_time: float = 0.1
 @export_range(0.0, 0.5, 0.01, "suffix:s") var dodge_dash_lockout: float = 0.12
