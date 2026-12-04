@@ -6,7 +6,6 @@ const MASK_COLOR := Color("36d6ff")
 const DEFEAT_COLOR := Color("ff2e3f")
 const AIM_COLOR := Color("ffc94d")
 const FREE_AIM_COLOR := Color("ff7ad9")
-const SLASH_COLOR := Color(0.21, 0.84, 1.0, 0.55)
 const AIM_LENGTH := 140.0
 const BAR_SIZE := Vector2(90.0, 8.0)
 const HIT_FLASH_TIME := 0.12
@@ -42,8 +41,6 @@ func _draw() -> void:
 	draw_rect(body, Color(fill, alpha))
 	draw_rect(body, Color(OUTLINE_COLOR, alpha), false, 4.0)
 	_draw_mask(size, alpha)
-	if _player.attacks.phase == AttackController.Phase.ACTIVE:
-		draw_rect(_player.attacks.get_hitbox_rect(), SLASH_COLOR)
 	if _perfect_dodge_flash_left > 0.0:
 		var progress := 1.0 - _perfect_dodge_flash_left / PERFECT_DODGE_FLASH_TIME
 		draw_arc(Vector2(0, -size.y * 0.5), 60.0 + progress * 90.0, 0.0, TAU, 48, Color(MASK_COLOR, 1.0 - progress), 6.0)

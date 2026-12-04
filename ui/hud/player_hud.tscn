@@ -1,0 +1,105 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://ui/hud/player_hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://ui/hud/cooldown_slot.gd" id="2_slot"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_background"]
+bg_color = Color(0.055, 0.231, 0.141, 0.85)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.071, 0.059, 0.102, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fill"]
+bg_color = Color(0.239, 1, 0.478, 1)
+
+[node name="PlayerHud" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1_hud")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="VBoxContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = -190.0
+offset_right = 520.0
+offset_bottom = -40.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="HealthBar" type="ProgressBar" parent="Root/Panel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440, 26)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_background")
+theme_override_styles/fill = SubResource("StyleBoxFlat_fill")
+value = 100.0
+show_percentage = false
+
+[node name="Slots" type="HBoxContainer" parent="Root/Panel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="ShortSlot" type="Control" parent="Root/Panel/Slots"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 84)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_slot")
+
+[node name="MediumSlot" type="Control" parent="Root/Panel/Slots"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 84)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_slot")
+
+[node name="LongSlot" type="Control" parent="Root/Panel/Slots"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 84)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_slot")
+
+[node name="Spacer" type="Control" parent="Root/Panel/Slots"]
+custom_minimum_size = Vector2(16, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="DodgeSlot" type="Control" parent="Root/Panel/Slots"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+script = ExtResource("2_slot")
+border_color = Color(0.212, 0.839, 1, 1)
+title_font_size = 13
+prompt_font_size = 14
+
+[node name="DashSlot" type="Control" parent="Root/Panel/Slots"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+script = ExtResource("2_slot")
+border_color = Color(0.212, 0.839, 1, 1)
+title_font_size = 13
+prompt_font_size = 14

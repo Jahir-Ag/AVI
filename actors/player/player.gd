@@ -7,6 +7,7 @@ signal respawned
 const COOLDOWN_DODGE := &"dodge"
 const COOLDOWN_DASH := &"dash"
 const HURTBOX_SCALE := Vector2(0.8, 0.92)
+const AIM_HEIGHT_RATIO := 0.58
 const ATTACK_STATES: Array[StringName] = [
 	PlayerState.IDLE, PlayerState.RUN, PlayerState.CROUCH, PlayerState.AIR,
 ]
@@ -208,6 +209,7 @@ func _resize_shapes(height: float) -> void:
 	var body := _body_shape.shape as RectangleShape2D
 	body.size = Vector2(_stand_shape_size.x, height)
 	_body_shape.position.y = -height * 0.5
+	aim.position.y = -height * AIM_HEIGHT_RATIO
 	var hurt := _hurtbox_shape.shape as RectangleShape2D
 	hurt.size = body.size * HURTBOX_SCALE
 	_hurtbox_shape.position.y = -hurt.size.y * 0.5

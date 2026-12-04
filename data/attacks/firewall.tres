@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://data/attacks/attack_data.gd" id="1_attack"]
+[ext_resource type="Script" path="res://data/attacks/projectile_attack_data.gd" id="2_projectile"]
+[ext_resource type="PackedScene" path="res://actors/player/attacks/projectile_attack_behavior.tscn" id="3_behavior"]
+
+[sub_resource type="Resource" id="Resource_projectile"]
+script = ExtResource("2_projectile")
+startup_time = 0.08
+recovery_time = 0.2
+damage = 18
+knockback = 200.0
+speed = 1100.0
+max_range = 650.0
+radius = 18.0
+hitstop = 0.05
+color = Color(0.239, 1, 0.478, 1)
+barrier_duration = 1.5
+barrier_damage = 4
+barrier_tick_interval = 0.25
+barrier_size = Vector2(120, 80)
+barrier_drop_distance = 400.0
+
+[resource]
+script = ExtResource("1_attack")
+id = &"firewall"
+slot = 1
+display_name = "FIREWALL"
+description_key = "ATTACK_FIREWALL_DESC"
+cooldown = 1.5
+behavior_scene = ExtResource("3_behavior")
+config = SubResource("Resource_projectile")

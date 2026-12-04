@@ -34,6 +34,9 @@ Approved design and technical decisions. Newest last. Any change to an entry mus
 | D28 | 2026-11-30 | Combat model | AVI has a continuous **100 HP** bar. Reference damage: heavy boss hit 15–25, light hit 10, minion 5, boss body contact lighter than its attacks. On hit: knockback + **0.25 s hitstun**, then **1 s of invulnerability** (blinking). Integer damage, no floating damage numbers. Feedback: short hitstop (~0.05 s), white hit flash, small screen shake when AVI is hurt. Boss HP calibrated in stage 4 against D14. |
 | D29 | 2026-11-30 | Attacks | Attacks run on an **attack layer parallel to locomotion**: they never root AVI (run, jump and crouch while attacking). Dodge/dash cancel attack startup and recovery, not the active frames. **SCAN** = 3-hit combo (third hit stronger), no cooldown, ~110 px reach, aimed per D27. A downward air hit that connects makes AVI **bounce (pogo)** and refreshes air dodge/dash. |
 | D30 | 2026-11-30 | Art specs | Palette and sizes from the art brief approved: AVI ≈190 px tall on screen (96×190 body), exported at 2×; minions ≈56 px; bosses 450–750 px; arena floor at y ≈ 900. |
+| D31 | 2026-12-03 | Attack system | **FIREWALL**: straight projectile (~650 px, 18 dmg) that leaves a fire barrier on the floor below its end point for 1.5 s (4 dmg every 0.25 s); the barrier destroys small enemy projectiles, not big boss attacks; cooldown 1.5 s. **PING**: very fast pulse (~2400 px/s) across the screen, 14 dmg, no pierce, cooldown 1.0 s. Closer = more DPS (SCAN > FIREWALL > PING). One attack at a time, but any attack can cancel another's recovery. Player projectiles stop on world geometry. Ability shout signal on every cast with a ~3 s voice cooldown per ability. Empty slots do nothing. HUD bottom-left: health bar, 3 attack slots with radial cooldown and device-aware input prompt, dodge/dash indicators; boss bar reserved top-center. |
+| D32 | 2026-12-03 | Arenas | Arenas are **not all flat floors**: each world has its own layout and platforming challenge (e.g. small moving platforms that can carry AVI off-screen, so falling is a risk), in the spirit of Cuphead/Rayman. Exact layout per boss and the fall penalty are open questions, settled per boss starting in stage 4. |
+| D33 | 2026-12-03 | Fall penalty | Falling off-screen is **not** an instant defeat: AVI takes damage (~20, a heavy hit per D28, tunable) and **respawns on a safe spot** of the arena with the normal hurt i-frames. If that damage is lethal, it counts as a regular defeat. |
 
 ## Ability roster (D12)
 
@@ -59,8 +62,8 @@ Approved design and technical decisions. Newest last. Any change to an entry mus
 
 ## Open questions
 
-
-- Platforms per arena (drop-through with S + jump)?
+- One-way platforms and drop-through input (S + jump).
+- Layout per arena (which boss gets moving platforms, pits, hazards).
 - Reward for beating the 3-phase rematch, beyond counting toward BUG?
 - BUG phase count and arena.
 - Exact difficulty scaling for rematches (balance pending).

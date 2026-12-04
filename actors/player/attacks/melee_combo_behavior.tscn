@@ -1,0 +1,18 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://actors/player/attacks/melee_combo_behavior.gd" id="1_melee"]
+[ext_resource type="Script" path="res://combat/hitbox.gd" id="2_hitbox"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_melee"]
+size = Vector2(120, 100)
+
+[node name="MeleeComboBehavior" type="Node2D"]
+script = ExtResource("1_melee")
+
+[node name="Hitbox" type="Area2D" parent="."]
+script = ExtResource("2_hitbox")
+team = 0
+active = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox"]
+shape = SubResource("RectangleShape2D_melee")

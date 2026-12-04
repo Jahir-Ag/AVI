@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://debug/combat_test/combat_test.gd" id="1_combat_test"]
 [ext_resource type="PackedScene" path="res://debug/test_arena/test_arena.tscn" id="2_arena"]
 [ext_resource type="PackedScene" path="res://actors/player/player.tscn" id="3_player"]
 [ext_resource type="PackedScene" path="res://actors/dummy/training_dummy.tscn" id="4_dummy"]
+[ext_resource type="PackedScene" path="res://ui/hud/player_hud.tscn" id="5_hud"]
 
 [node name="CombatTest" type="Node2D"]
 script = ExtResource("1_combat_test")
@@ -19,13 +20,15 @@ position = Vector2(1400, 900)
 [node name="Player" parent="." instance=ExtResource("3_player")]
 position = Vector2(400, 900)
 
+[node name="PlayerHud" parent="." instance=ExtResource("5_hud")]
+
 [node name="Controls" type="Label" parent="."]
-offset_left = 16.0
-offset_top = 1000.0
+offset_left = 600.0
+offset_top = 1010.0
 offset_right = 1904.0
-offset_bottom = 1064.0
+offset_bottom = 1074.0
 auto_translate_mode = 2
 theme_override_font_sizes/font_size = 20
-text = "K / Left click: SCAN (W up, S+air down) · Space jump · Shift dodge · N/F dash · S crouch · F1 hitboxes · F2 invincible"
+text = "SCAN K / L-Click · FIREWALL L / R-Click · PING I / E · Aim: mouse, right stick or WASD + J lock · Space jump · Shift dodge · N/F dash · F1 hitboxes · F2 invincible"
 horizontal_alignment = 1
 autowrap_mode = 3
