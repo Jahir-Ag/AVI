@@ -37,6 +37,11 @@ Approved design and technical decisions. Newest last. Any change to an entry mus
 | D31 | 2026-12-03 | Attack system | **FIREWALL**: straight projectile (~650 px, 18 dmg) that leaves a fire barrier on the floor below its end point for 1.5 s (4 dmg every 0.25 s); the barrier destroys small enemy projectiles, not big boss attacks; cooldown 1.5 s. **PING**: very fast pulse (~2400 px/s) across the screen, 14 dmg, no pierce, cooldown 1.0 s. Closer = more DPS (SCAN > FIREWALL > PING). One attack at a time, but any attack can cancel another's recovery. Player projectiles stop on world geometry. Ability shout signal on every cast with a ~3 s voice cooldown per ability. Empty slots do nothing. HUD bottom-left: health bar, 3 attack slots with radial cooldown and device-aware input prompt, dodge/dash indicators; boss bar reserved top-center. |
 | D32 | 2026-12-03 | Arenas | Arenas are **not all flat floors**: each world has its own layout and platforming challenge (e.g. small moving platforms that can carry AVI off-screen, so falling is a risk), in the spirit of Cuphead/Rayman. Exact layout per boss and the fall penalty are open questions, settled per boss starting in stage 4. |
 | D33 | 2026-12-03 | Fall penalty | Falling off-screen is **not** an instant defeat: AVI takes damage (~20, a heavy hit per D28, tunable) and **respawns on a safe spot** of the arena with the normal hurt i-frames. If that damage is lethal, it counts as a regular defeat. |
+| D34 | 2026-12-03 | Platforms | Floating platforms are **one-way**: AVI jumps through them from below and lands on top. Solid ground and walls stay solid. Drop-through input still open. |
+| D35 | 2026-12-03 | Arena layouts | Platforming difficulty rises per boss. **TROJAN**: flat solid floor (wooden fortress) with 1–2 fixed platforms to clear its charge. **RANSOMWARE**: solid dungeon floor where the space closes in (walls/bars that move, cells that block zones, platforms that appear or vanish with chains); no pits. **PHISHING**: floating or moving platforms over an abyss, no full floor; some platforms can be fake and sink (D33 applies). **BUG**: vertical play against a flying boss on **temporary platforms** at different heights: two kinds that vanish after AVI lands on them, **fast (2 s)** and **slow (5 s)**, visually distinct and blinking as a warning. A capped number of platforms is on screen at once and new ones keep appearing elsewhere, forcing AVI to reposition (values tunable). Supersedes the open part of D32. |
+| D36 | 2026-12-03 | Drop-through | **Down + jump** (S + Space, down + A on gamepad) while standing on a one-way platform drops AVI through it. Completes D34. |
+| D37 | 2026-12-03 | TROJAN | **Phase 1:** telegraphed charge across the screen (scrapes the floor first), back kick if AVI stays behind it, light body contact. **Phase 2:** adds spitting 2–3 minions and an arc of wood splinters. **Phase 3 (rematch):** abstract form with floor code waves to jump over, splinter bursts from its wings and minions. Starting HP **~1200**, split evenly per phase, tuned in playtests toward D14. |
+| D38 | 2026-12-03 | Boss bar | Boss health bar top-center with **notches at phase thresholds**. |
 
 ## Ability roster (D12)
 
@@ -62,8 +67,6 @@ Approved design and technical decisions. Newest last. Any change to an entry mus
 
 ## Open questions
 
-- One-way platforms and drop-through input (S + jump).
-- Layout per arena (which boss gets moving platforms, pits, hazards).
 - Reward for beating the 3-phase rematch, beyond counting toward BUG?
-- BUG phase count and arena.
+- BUG phase count and attack patterns.
 - Exact difficulty scaling for rematches (balance pending).
