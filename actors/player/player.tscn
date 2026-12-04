@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://actors/player/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://data/tuning/player_tuning_default.tres" id="2_tuning"]
@@ -13,9 +13,22 @@
 [ext_resource type="Script" path="res://actors/player/states/dodge_state.gd" id="11_dodge"]
 [ext_resource type="Script" path="res://actors/player/states/dash_state.gd" id="12_dash"]
 [ext_resource type="Script" path="res://actors/player/player_greybox.gd" id="13_greybox"]
+[ext_resource type="Script" path="res://actors/player/states/hurt_state.gd" id="14_hurt"]
+[ext_resource type="Script" path="res://actors/player/states/dead_state.gd" id="15_dead"]
+[ext_resource type="Script" path="res://combat/health_component.gd" id="16_health"]
+[ext_resource type="Script" path="res://combat/hurtbox.gd" id="17_hurtbox"]
+[ext_resource type="Script" path="res://actors/player/attack_controller.gd" id="18_attacks"]
+[ext_resource type="Resource" path="res://data/attacks/scan.tres" id="19_scan"]
+[ext_resource type="Script" path="res://combat/hitbox.gd" id="20_hitbox"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(96, 190)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurtbox"]
+size = Vector2(76, 174)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_melee"]
+size = Vector2(120, 100)
 
 [node name="Player" type="CharacterBody2D"]
 collision_layer = 2
@@ -27,9 +40,33 @@ tuning = ExtResource("2_tuning")
 position = Vector2(0, -95)
 shape = SubResource("RectangleShape2D_body")
 
+[node name="Health" type="Node" parent="."]
+script = ExtResource("16_health")
+
+[node name="Hurtbox" type="Area2D" parent="." node_paths=PackedStringArray("health")]
+script = ExtResource("17_hurtbox")
+team = 0
+health = NodePath("../Health")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(0, -87)
+shape = SubResource("RectangleShape2D_hurtbox")
+
 [node name="Aim" type="Marker2D" parent="."]
 position = Vector2(0, -110)
 script = ExtResource("3_aim")
+
+[node name="AttackController" type="Node2D" parent="."]
+script = ExtResource("18_attacks")
+melee = ExtResource("19_scan")
+
+[node name="MeleeHitbox" type="Area2D" parent="AttackController"]
+script = ExtResource("20_hitbox")
+team = 0
+active = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AttackController/MeleeHitbox"]
+shape = SubResource("RectangleShape2D_melee")
 
 [node name="InputBuffer" type="Node" parent="."]
 script = ExtResource("4_buffer")
@@ -58,6 +95,12 @@ script = ExtResource("11_dodge")
 
 [node name="Dash" type="Node" parent="StateMachine"]
 script = ExtResource("12_dash")
+
+[node name="Hurt" type="Node" parent="StateMachine"]
+script = ExtResource("14_hurt")
+
+[node name="Dead" type="Node" parent="StateMachine"]
+script = ExtResource("15_dead")
 
 [node name="Visual" type="Node2D" parent="."]
 script = ExtResource("13_greybox")

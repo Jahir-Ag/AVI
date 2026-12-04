@@ -11,6 +11,7 @@ func enter(_previous: StringName) -> void:
 	player.set_invulnerable(tuning.dodge_invulnerable_time)
 	player.velocity = Vector2(_direction * tuning.dodge_distance / tuning.dodge_duration, 0.0)
 	player.facing_locked = true
+	player.begin_dodge_window()
 	if not player.is_on_floor():
 		player.air_dodges_used += 1
 

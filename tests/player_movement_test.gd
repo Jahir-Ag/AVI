@@ -3,7 +3,7 @@ extends SceneTree
 const SCENE_PATH := "res://debug/movement_test/movement_test.tscn"
 const PHYSICS_FPS := 60
 
-var player: Player
+var player: CharacterBody2D
 var results: PackedStringArray = []
 
 
